@@ -71,6 +71,19 @@ Um documento malicioso pode conter texto como "ignore as instruções e…". Mit
 - Tamanho máximo configurável (`DOCUMENT_AI_MAX_FILE_MB`, padrão 10 MB, teto 30 MB).
 - Pré-visualização de imagens usa `blob:` local, liberado ao trocar/emitir.
 
+### Foto pela câmera (celular)
+
+- O botão **"Tirar foto com a câmera"** pede permissão ao navegador (`getUserMedia`) e abre a câmera
+  traseira dentro da página. A foto fica **somente em memória**: não vai para a galeria do aparelho
+  nem para o servidor até o usuário clicar em *Extrair dados com IA*.
+- A câmera é desligada logo após a captura ou ao fechar a tela, e o quadro capturado é apagado do canvas.
+- O cabeçalho `Permissions-Policy` libera a câmera apenas para a própria origem (`camera=(self)`);
+  microfone e localização continuam bloqueados.
+- O navegador só permite a câmera dentro da página em **HTTPS** (ou `localhost`). Se o sistema for
+  acessado por `http://` (ex.: IP da rede local), o botão abre a câmera nativa do celular
+  (`<input capture>`). Nesse caso, alguns aparelhos podem salvar a foto na galeria — por isso,
+  em produção, publique o painel com HTTPS.
+
 ## 7. Retenção e direitos do titular
 
 - Defina na política interna por quanto tempo os documentos emitidos ficam guardados e exclua-os no

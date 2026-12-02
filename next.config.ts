@@ -24,7 +24,8 @@ const nextConfig: NextConfig = {
       { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
       {
         key: "Permissions-Policy",
-        value: "camera=(), microphone=(), geolocation=()",
+        // Câmera liberada apenas para a própria origem (captura de documentos no painel admin).
+        value: "camera=(self), microphone=(), geolocation=()",
       },
       { key: "Content-Security-Policy", value: cspDirectives },
       ...(isProd

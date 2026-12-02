@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
+  Camera,
   CheckCircle2,
   Download,
   FilePlus2,
@@ -230,7 +231,20 @@ function IssueTab({
   const [issuing, setIssuing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [issued, setIssued] = useState<RenderedDocument | null>(null);
+  const [cameraOpen, setCameraOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const captureInputRef = useRef<HTMLInputElement>(null);
+
+  function openCamera() {
+    setError(null);
+    // Câmera dentro da página exige contexto seguro (HTTPS ou localhost).
+    // Sem isso (ex: celular acessando por http://IP-da-rede), usa a câmera nativa do aparelho.
+    if (window.isSecureContext && typeof navigator.mediaDevices?.getUserMedia === "function") {
+      setCameraOpen(true);
+    } else {
+      captureInputRef.current?.click();
+    }
+  }
 
   const template = templates.find((t) => t.id === templateId) || null;
 
@@ -442,6 +456,37 @@ function IssueTab({
             />
           </label>
 
+          {/* Fallback: abre a câmera nativa do celular diretamente */}
+          <input
+            ref={captureInputRef}
+            type="file"
+            accept="image/*"
+            capture="environment"
+            className="hidden"
+            onChange={(e) => {
+              handleFile(e.target.files?.[0] || null);
+              e.target.value = "";
+            }}
+          />
+
+          <button type="button" className={`${btnGhost} w-full mt-3`} onClick={openCamera}>
+            <Camera className="h-4 w-4 text-[#957bff]" /> Tirar foto com a câmera
+          </button>
+
+          {cameraOpen && (
+            <CameraCaptureModal
+              onClose={() => setCameraOpen(false)}
+              onCapture={(captured) => {
+                setCameraOpen(false);
+                handleFile(captured);
+              }}
+              onUnavailable={(message) => {
+                setCameraOpen(false);
+                setError(message);
+              }}
+            />
+          )}
+
           {previewUrl && (
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -542,6 +587,144 @@ function IssueTab({
             Obrigatórios pendentes: {missingRequired.map((f) => f.label).join(", ")}
           </p>
         )}
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Captura pela câmera (pede permissão ao navegador; a foto fica só em memória)
+// ---------------------------------------------------------------------------
+
+function CameraCaptureModal({
+  onClose,
+  onCapture,
+  onUnavailable,
+}: {
+  onClose: () => void;
+  onCapture: (file: File) => void;
+  onUnavailable: (message: string) => void;
+}) {
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const [ready, setReady] = useState(false);
+  const [capturing, setCapturing] = useState(false);
+  const onUnavailableRef = useRef(onUnavailable);
+  onUnavailableRef.current = onUnavailable;
+
+  const stopStream = useCallback(() => {
+    streamRef.current?.getTracks().forEach((t) => t.stop());
+    streamRef.current = null;
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    navigator.mediaDevices
+      .getUserMedia({
+        audio: false,
+        video: {
+          facingMode: { ideal: "environment" },
+          width: { ideal: 1920 },
+          height: { ideal: 1080 },
+        },
+      })
+      .then((stream) => {
+        if (cancelled) {
+          stream.getTracks().forEach((t) => t.stop());
+          return;
+        }
+        streamRef.current = stream;
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+          void videoRef.current.play().catch(() => {});
+        }
+        setReady(true);
+      })
+      .catch((err: unknown) => {
+        if (cancelled) return;
+        const name = err instanceof DOMException ? err.name : "";
+        onUnavailableRef.current(
+          name === "NotAllowedError"
+            ? "Permissão da câmera negada. Libere o acesso nas configurações do navegador ou envie um arquivo."
+            : name === "NotFoundError" || name === "OverconstrainedError"
+              ? "Nenhuma câmera encontrada neste dispositivo."
+              : "Não foi possível abrir a câmera."
+        );
+      });
+    return () => {
+      cancelled = true;
+      stopStream();
+    };
+  }, [stopStream]);
+
+  function capture() {
+    const video = videoRef.current;
+    if (!video || !video.videoWidth) return;
+    setCapturing(true);
+    const canvas = document.createElement("canvas");
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) {
+      setCapturing(false);
+      return;
+    }
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    canvas.toBlob(
+      (blob) => {
+        // Limpa o quadro do canvas e desliga a câmera assim que a foto é obtida.
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        canvas.width = 0;
+        canvas.height = 0;
+        stopStream();
+        setCapturing(false);
+        if (!blob) return;
+        onCapture(new File([blob], `foto-documento-${Date.now()}.jpg`, { type: "image/jpeg" }));
+      },
+      "image/jpeg",
+      0.9
+    );
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 bg-black/90 flex flex-col" role="dialog" aria-modal="true">
+      <div className="flex items-center justify-between px-4 py-3 text-white">
+        <span className="text-sm font-semibold">Enquadre o documento inteiro e com boa luz</span>
+        <button
+          type="button"
+          aria-label="Fechar câmera"
+          className="h-10 w-10 rounded-xl bg-white/10 border border-white/40 flex items-center justify-center"
+          onClick={() => {
+            stopStream();
+            onClose();
+          }}
+        >
+          <X className="h-5 w-5" />
+        </button>
+      </div>
+      <div className="flex-1 min-h-0 flex items-center justify-center px-2">
+        {!ready && <Loader2 className="h-8 w-8 animate-spin text-[#8b6dff] absolute" />}
+        <video
+          ref={videoRef}
+          playsInline
+          muted
+          className="h-full w-full object-contain rounded-xl bg-black"
+        />
+      </div>
+      <div className="p-5 flex justify-center">
+        <button
+          type="button"
+          aria-label="Capturar foto"
+          disabled={!ready || capturing}
+          onClick={capture}
+          className="h-16 w-16 rounded-full bg-white border-4 border-[#8b6dff] disabled:opacity-50 flex items-center justify-center"
+        >
+          {capturing ? (
+            <Loader2 className="h-6 w-6 animate-spin text-[#684aff]" />
+          ) : (
+            <Camera className="h-6 w-6 text-[#684aff]" />
+          )}
+        </button>
       </div>
     </div>
   );
