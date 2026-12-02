@@ -192,6 +192,109 @@ async function main() {
   }
   console.log("   - Locais de atendimento configurados e vinculados aos turnos padrão.");
 
+  // Modelos padrão do módulo de Documentos (criados apenas se ainda não existirem)
+  const documentTemplates = [
+    {
+      name: "Atestado de Comparecimento",
+      description: "Comprova que o paciente esteve presente na consulta/atendimento.",
+      title: "ATESTADO DE COMPARECIMENTO",
+      body:
+        "Atesto, para os devidos fins, que o(a) Sr(a). {{nome_paciente}}, portador(a) do CPF {{cpf_paciente}}, " +
+        "esteve presente nesta unidade ({{nome_clinica}}) no dia {{data_atendimento}}, " +
+        "no período das {{hora_entrada}} às {{hora_saida}}, para atendimento médico ortopédico.\n\n" +
+        "Este documento não constitui atestado de afastamento.\n\n" +
+        "Emitido em {{data_emissao}} às {{hora_emissao}} por {{emitido_por}}.",
+      fields: [
+        {
+          key: "nome_paciente",
+          label: "Nome do paciente",
+          instructions: "Nome completo do paciente, como escrito no documento. Não abrevie.",
+          required: true,
+        },
+        {
+          key: "cpf_paciente",
+          label: "CPF do paciente",
+          instructions: "CPF no formato 000.000.000-00. Se não houver CPF no documento, retorne null.",
+          required: false,
+        },
+        {
+          key: "data_atendimento",
+          label: "Data do atendimento",
+          instructions: "Data da consulta/atendimento no formato dd/mm/aaaa.",
+          required: true,
+        },
+        {
+          key: "hora_entrada",
+          label: "Hora de entrada",
+          instructions: "Horário de chegada/início do atendimento no formato hh:mm.",
+          required: false,
+        },
+        {
+          key: "hora_saida",
+          label: "Hora de saída",
+          instructions: "Horário de término/saída no formato hh:mm.",
+          required: false,
+        },
+      ],
+    },
+    {
+      name: "Declaração de Acompanhante",
+      description: "Comprova a presença de acompanhante do paciente.",
+      title: "DECLARAÇÃO DE ACOMPANHANTE",
+      body:
+        "Declaramos, para os devidos fins, que o(a) Sr(a). {{nome_acompanhante}}, portador(a) do documento " +
+        "{{documento_acompanhante}}, esteve nesta unidade ({{nome_clinica}}) no dia {{data_atendimento}}, " +
+        "das {{hora_entrada}} às {{hora_saida}}, acompanhando o(a) paciente {{nome_paciente}} em atendimento ortopédico.\n\n" +
+        "Emitido em {{data_emissao}} às {{hora_emissao}} por {{emitido_por}}.",
+      fields: [
+        {
+          key: "nome_acompanhante",
+          label: "Nome do acompanhante",
+          instructions: "Nome completo do acompanhante.",
+          required: true,
+        },
+        {
+          key: "documento_acompanhante",
+          label: "Documento do acompanhante",
+          instructions: "RG ou CPF do acompanhante, com o tipo (ex: 'CPF 000.000.000-00').",
+          required: false,
+        },
+        {
+          key: "nome_paciente",
+          label: "Nome do paciente",
+          instructions: "Nome completo do paciente acompanhado.",
+          required: true,
+        },
+        {
+          key: "data_atendimento",
+          label: "Data do atendimento",
+          instructions: "Data no formato dd/mm/aaaa.",
+          required: true,
+        },
+        {
+          key: "hora_entrada",
+          label: "Hora de entrada",
+          instructions: "Formato hh:mm.",
+          required: false,
+        },
+        {
+          key: "hora_saida",
+          label: "Hora de saída",
+          instructions: "Formato hh:mm.",
+          required: false,
+        },
+      ],
+    },
+  ];
+  for (const tpl of documentTemplates) {
+    await prisma.documentTemplate.upsert({
+      where: { name: tpl.name },
+      update: {},
+      create: tpl,
+    });
+  }
+  console.log("   - Modelos de documentos (atestados/declarações) configurados.");
+
   console.log(">> Seed finalizado com sucesso!");
 }
 

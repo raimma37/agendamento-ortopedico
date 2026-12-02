@@ -8,6 +8,7 @@ import {
   ChevronDown,
   Crown,
   ExternalLink,
+  FileSignature,
   Loader2,
   Lock,
   LogOut,
@@ -54,6 +55,12 @@ const MENU_PRIMARY: NavItem[] = [
     label: "Relatórios & Estatísticas",
     icon: Printer,
     module: "reports",
+  },
+  {
+    href: "/admin/documentos",
+    label: "Documentos & Atestados",
+    icon: FileSignature,
+    module: "documents",
   },
 ];
 

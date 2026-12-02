@@ -31,6 +31,7 @@ npm install
 npm run db:local
 
 # Terminal 2: aplicar migrations, executar seed inicial e subir a aplicação
+npx prisma generate
 npm run db:migrate:deploy
 npm run db:seed
 npm run dev
@@ -54,6 +55,17 @@ npm run dev
 - `npm run db:reset` — Reseta o banco e reaplica migrations + seed
 - `npm run db:backup` — Gera dump SQL em `./backups/`
 - `node scripts/e2e-verify.mjs` — Executa a bateria completa de 11 testes E2E (concorrência, prioridade silenciosa Particular, reserva oculta, duplicidade, API v1, webhooks HMAC, relatórios e templates n8n)
+
+---
+
+## Documentos & Atestados (extração com IA)
+Painel em **/admin/documentos** (permissão `documents`):
+1. **Modelos** — cadastre o texto do documento com chaves `{{nome_da_chave}}` e, para cada chave, um rótulo e a instrução de extração para a IA. Chaves automáticas: `{{nome_clinica}}`, `{{data_emissao}}`, `{{hora_emissao}}`, `{{codigo_verificacao}}`, `{{emitido_por}}`.
+2. **Emitir** — escolha o modelo, envie o PDF/foto (opcional), clique em *Extrair dados com IA*, revise os campos e emita o PDF.
+3. **Histórico** — reimpressão e exclusão de documentos emitidos (valores criptografados em repouso).
+
+Configure `ANTHROPIC_API_KEY` no `.env` para ativar a IA; sem ela o módulo funciona com preenchimento manual.
+Leia **[docs/SEGURANCA-DOCUMENTOS-IA.md](docs/SEGURANCA-DOCUMENTOS-IA.md)** — inclui o checklist para garantir que os arquivos não sejam usados em treinamento (API comercial + Zero Data Retention).
 
 ---
 

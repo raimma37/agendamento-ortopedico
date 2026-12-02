@@ -4,6 +4,7 @@ export const ADMIN_MODULES = [
   "reports",
   "settings",
   "integrations",
+  "documents",
 ] as const;
 
 export type AdminModule = (typeof ADMIN_MODULES)[number];
@@ -46,6 +47,13 @@ export const MODULE_DEFINITIONS: ModuleDefinition[] = [
     description: "Gerenciar API Keys, Webhooks n8n e baixar templates de automação",
     href: "/admin/integracoes",
   },
+  {
+    id: "documents",
+    label: "Documentos & Atestados",
+    description:
+      "Cadastrar modelos e emitir atestados/declarações com extração de dados assistida por IA",
+    href: "/admin/documentos",
+  },
 ];
 
 export interface UserAccessSubject {
@@ -74,6 +82,7 @@ export function getRequiredModuleForPath(pathname: string): AdminModule | "users
   if (pathname.startsWith("/admin/relatorios")) return "reports";
   if (pathname.startsWith("/admin/configuracoes")) return "settings";
   if (pathname.startsWith("/admin/integracoes")) return "integrations";
+  if (pathname.startsWith("/admin/documentos")) return "documents";
   if (pathname.startsWith("/admin/usuarios")) return "users";
   return null;
 }

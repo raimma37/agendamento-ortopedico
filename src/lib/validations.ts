@@ -137,6 +137,7 @@ export const adminModuleEnum = z.enum([
   "reports",
   "settings",
   "integrations",
+  "documents",
 ]);
 
 export const createUserSchema = z.object({
@@ -148,7 +149,7 @@ export const createUserSchema = z.object({
     .max(128),
   permissions: z
     .array(adminModuleEnum)
-    .max(5)
+    .max(10)
     .default([]),
   active: z.boolean().optional().default(true),
 });
@@ -162,7 +163,7 @@ export const updateUserSchema = z.object({
     .max(128)
     .optional()
     .or(z.literal("")),
-  permissions: z.array(adminModuleEnum).max(5).optional(),
+  permissions: z.array(adminModuleEnum).max(10).optional(),
   active: z.boolean().optional(),
 });
 

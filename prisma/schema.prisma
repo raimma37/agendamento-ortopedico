@@ -184,6 +184,61 @@ model WebhookConfig {
   logs      WebhookLog[]
 }
 
+// ---------------------------------------------------------------------------
+// Módulo de Documentos (atestados / declarações) com extração assistida por IA
+// ---------------------------------------------------------------------------
+
+/// Modelo de documento com chaves variáveis no formato {{chave}}.
+/// `fields` = [{ key, label, instructions, required }] — instruções de extração usadas pelo agente.
+model DocumentTemplate {
+  id          String              @id @default(cuid())
+  name        String              @unique
+  description String?
+  title       String
+  body        String
+  fields      Json
+  active      Boolean             @default(true)
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+  documents   GeneratedDocument[]
+}
+
+/// Documento emitido. Os valores preenchidos ficam criptografados (AES-256-GCM).
+/// O arquivo enviado para extração NUNCA é persistido — apenas o hash SHA-256 para auditoria.
+model GeneratedDocument {
+  id               String   @id @default(cuid())
+  verificationCode String   @unique
+  templateId       String
+  templateName     String
+  valuesEncrypted  String
+  sourceKind       String   @default("manual") // manual | pdf | image
+  sourceSha256     String?
+  aiAssisted       Boolean  @default(false)
+  createdById      String
+  createdByName    String
+  createdAt        DateTime @default(now())
+
+  template DocumentTemplate @relation(fields: [templateId], references: [id], onDelete: Restrict)
+
+  @@index([createdAt])
+  @@index([templateId, createdAt])
+}
+
+/// Trilha de auditoria do módulo (sem conteúdo do documento nem dados do paciente).
+model DocumentAuditLog {
+  id         String   @id @default(cuid())
+  action     String // EXTRACT | EXTRACT_FAILED | GENERATE | VIEW | DELETE | TEMPLATE_CREATE | TEMPLATE_UPDATE | TEMPLATE_DELETE
+  userId     String
+  userName   String
+  templateId String?
+  documentId String?
+  meta       Json?
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([action, createdAt])
+}
+
 model WebhookLog {
   id           String        @id @default(cuid())
   webhookId    String
