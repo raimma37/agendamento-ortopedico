@@ -99,6 +99,9 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
       setChecking(false);
       return;
     }
+    // Ao vir da tela de login, `checking` já é false e `user` ainda é null:
+    // volta ao estado de carregamento para não exibir "Acesso Restrito" indevidamente.
+    setChecking(true);
     let active = true;
     fetch("/api/auth/me", { cache: "no-store" })
       .then(async (res) => {
